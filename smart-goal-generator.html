@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dr Matt SMART Goal Generator – Create Clear & Concise Goals</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --teal: #00B4B4;
+            --teal-dark: #009999;
+            --teal-light: #00D4D4;
+            --purple: #7C6DC7;
+            --purple-light: #9D8FD9;
+            --purple-dark: #5B4FA0;
+            --coral: #E8837C;
+            --coral-light: #F0A099;
+            --mint: #7DD3C0;
+            --mint-light: #98E7D0;
+            --lavender: #C4B5E0;
+            --lavender-light: #DDD6FE;
+            --white: #FFFFFF;
+            --off-white: #F8FAFB;
+            --light-gray: #F0F4F8;
+            --text-dark: #2E4057;
+            --text-medium: #5A6C7D;
+            --shadow: rgba(0, 180, 180, 0.15);
+            --shadow-purple: rgba(124, 109, 199, 0.15);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', system-ui, -apple-system, sans-serif; background: var(--off-white); color: var(--text-dark); line-height: 1.6; min-height: 100vh; }
+
+        .wave-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; overflow: hidden; pointer-events: none; }
+        .wave-bg svg { position: absolute; bottom: 0; left: 0; width: 100%; height: auto; opacity: 0.4; }
+        .wave-bg .wave-1 { animation: wave 15s ease-in-out infinite; }
+        .wave-bg .wave-2 { animation: wave 12s ease-in-out infinite reverse; opacity: 0.3; }
+        .wave-bg .wave-3 { animation: wave 18s ease-in-out infinite; opacity: 0.2; }
+        @keyframes wave { 0%, 100% { transform: translateX(0) translateY(0); } 50% { transform: translateX(-2%) translateY(10px); } }
+
+        .mana-particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; overflow: hidden; }
+        .mana-particle { position: absolute; width: 6px; height: 6px; background: radial-gradient(circle, var(--coral) 0%, transparent 70%); border-radius: 50%; animation: float-mana 20s infinite ease-in-out; opacity: 0.5; }
+        .mana-particle:nth-child(even) { background: radial-gradient(circle, var(--purple-light) 0%, transparent 70%); }
+        @keyframes float-mana { 0%, 100% { transform: translateY(100vh) rotate(0deg); opacity: 0; } 10% { opacity: 0.6; } 90% { opacity: 0.6; } 100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; } }
+
+        .hero { text-align: center; padding: 60px 20px 40px; background: linear-gradient(135deg, var(--mint) 0%, var(--lavender) 100%); color: var(--text-dark); position: relative; overflow: hidden; }
+        .hero::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 50%); animation: shimmer 10s infinite linear; }
+        @keyframes shimmer { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .hero-content { position: relative; z-index: 1; }
+        .aloha-greeting { font-size: 1.2rem; font-weight: 300; letter-spacing: 3px; text-transform: uppercase; color: var(--purple-dark); margin-bottom: 15px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .hero h1 { font-size: 2.5rem; font-weight: 700; margin-bottom: 10px; text-shadow: 1px 1px 2px rgba(255,255,255,0.5); }
+        .hero h1 .highlight { color: var(--purple); }
+        .hero .subtitle { font-size: 1.1rem; font-weight: 400; opacity: 0.95; margin-bottom: 25px; font-style: italic; }
+        .hero .intro { max-width: 650px; margin: 0 auto; font-size: 1rem; line-height: 1.8; opacity: 0.95; }
+        .hero .intro strong { color: var(--coral); font-weight: 600; }
+
+        .main-content { padding: 40px 20px; }
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+
+        .step-indicator { display: flex; justify-content: center; gap: 10px; margin-bottom: 30px; flex-wrap: wrap; }
+        .step-dot { width: 12px; height: 12px; border-radius: 50%; background: #E0E0E0; transition: all 0.3s ease; }
+        .step-dot.active { background: var(--teal); transform: scale(1.3); box-shadow: 0 0 10px var(--teal); }
+        .step-dot.completed { background: var(--purple); }
+
+        .card { background: var(--white); border-radius: 20px; padding: 40px; box-shadow: 0 10px 40px var(--shadow); margin-bottom: 30px; border: 2px solid transparent; transition: all 0.3s ease; }
+        .card:hover { border-color: var(--teal-light); }
+        .card.hidden { display: none; }
+        .card-result { background: linear-gradient(135deg, var(--white) 0%, var(--lavender-light) 100%); border-radius: 20px; padding: 40px; box-shadow: 0 10px 40px var(--shadow-purple); border: 2px solid var(--purple-light); position: relative; overflow: hidden; }
+        .card-result::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px; background: linear-gradient(90deg, var(--teal), var(--coral), var(--purple)); }
+        .card-result.hidden { display: none; }
+
+        .step-number { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: var(--teal); color: var(--white); border-radius: 50%; font-weight: 600; margin-bottom: 15px; }
+        .step-title { font-size: 1.4rem; font-weight: 600; color: var(--purple); margin-bottom: 10px; }
+        .step-description { color: var(--text-medium); margin-bottom: 25px; font-size: 0.95rem; }
+
+        .badge { display: inline-block; background: var(--teal); color: var(--white); padding: 5px 15px; border-radius: 20px; font-size: 0.85rem; font-weight: 500; }
+        .badge-purple { background: var(--purple); }
+        .badge-coral { background: var(--coral); }
+
+        label { display: block; font-weight: 500; margin-bottom: 8px; color: var(--text-dark); }
+        .select-wrapper { position: relative; margin-bottom: 15px; }
+        select { width: 100%; padding: 15px 20px; font-size: 1rem; font-family: inherit; border: 2px solid #E0E0E0; border-radius: 12px; background: var(--white); color: var(--text-dark); cursor: pointer; appearance: none; transition: all 0.3s ease; }
+        select:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 4px rgba(0, 165, 165, 0.1); }
+        .select-wrapper::after { content: '\25BC'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--teal); pointer-events: none; font-size: 0.8rem; }
+
+        input[type="text"], input[type="date"], textarea { width: 100%; padding: 15px 20px; font-size: 1rem; font-family: inherit; border: 2px solid #E0E0E0; border-radius: 12px; background: var(--white); color: var(--text-dark); transition: all 0.3s ease; resize: vertical; }
+        input[type="text"]:focus, input[type="date"]:focus, textarea:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 4px rgba(0, 165, 165, 0.1); }
+        textarea { min-height: 150px; line-height: 1.6; }
+        .form-field { margin-bottom: 16px; }
+
+        .hint-box { background: var(--lavender-light); border-radius: 10px; padding: 15px 20px; margin-top: 15px; font-size: 0.9rem; color: var(--text-medium); }
+        .hint-box strong { color: var(--purple-dark); }
+
+        .prompt-box { font-size: 0.95rem; color: var(--text-dark); margin-bottom: 20px; padding: 15px 18px; background: var(--lavender-light); border-radius: 10px; border-left: 4px solid var(--purple); }
+
+        .custom-input-wrapper { margin-top: 15px; display: none; }
+        .custom-input-wrapper.visible { display: block; animation: slideDown 0.3s ease; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .options-container { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+        .option-btn { display: flex; align-items: center; padding: 16px 20px; background: var(--light-gray); border: 3px solid transparent; border-radius: 12px; cursor: pointer; transition: all 0.2s ease; font-family: inherit; font-size: 1rem; color: var(--text-dark); text-align: left; width: 100%; }
+        .option-btn:hover { background: var(--mint-light); border-color: var(--teal-light); }
+        .option-btn.selected { background: var(--mint-light); border-color: var(--teal); }
+        .option-btn::before { content: ''; width: 22px; height: 22px; border: 2px solid var(--text-medium); border-radius: 50%; margin-right: 15px; flex-shrink: 0; transition: all 0.2s ease; }
+        .option-btn.selected::before { border-color: var(--teal); background: var(--teal); box-shadow: inset 0 0 0 4px var(--white); }
+
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 15px 35px; font-size: 1rem; font-family: inherit; font-weight: 600; border: none; border-radius: 50px; cursor: pointer; transition: all 0.3s ease; text-decoration: none; }
+        .btn-primary { background: linear-gradient(135deg, var(--teal) 0%, var(--teal-dark) 100%); color: var(--white); box-shadow: 0 4px 15px rgba(0, 165, 165, 0.3); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0, 165, 165, 0.4); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .btn-secondary { background: var(--white); color: var(--teal); border: 2px solid var(--teal); }
+        .btn-secondary:hover { background: var(--teal); color: var(--white); }
+        .btn-coral { background: linear-gradient(135deg, var(--coral) 0%, var(--coral-light) 100%); color: var(--white); box-shadow: 0 4px 15px rgba(232, 131, 124, 0.3); }
+        .btn-coral:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(232, 131, 124, 0.4); }
+        .btn-purple { background: linear-gradient(135deg, var(--purple) 0%, var(--purple-dark) 100%); color: var(--white); box-shadow: 0 4px 15px rgba(124, 109, 199, 0.3); }
+        .btn-purple:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(124, 109, 199, 0.4); }
+        .button-group { display: flex; gap: 15px; margin-top: 25px; flex-wrap: wrap; }
+
+        .spinner { width: 24px; height: 24px; border: 3px solid rgba(255,255,255,0.3); border-top-color: var(--white); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        .spinner-teal { border-color: rgba(0, 180, 180, 0.3); border-top-color: var(--teal); width: 40px; height: 40px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .quote-block { font-size: 1.05rem; line-height: 1.9; color: var(--text-dark); padding: 25px; background: var(--white); border-radius: 15px; border-left: 4px solid var(--coral); margin-bottom: 25px; position: relative; }
+        .quote-block::before { content: '\201C'; position: absolute; top: 10px; left: 15px; font-size: 4rem; color: var(--purple); opacity: 0.15; font-family: Georgia, serif; line-height: 1; }
+        .quote-block-purple { border-left-color: var(--purple); }
+        .quote-block-teal { border-left-color: var(--teal); }
+        .quote-block-coral { border-left-color: var(--coral); }
+        .quote-block-mint { border-left-color: var(--mint); }
+
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--teal-dark); color: var(--white); padding: 15px 30px; border-radius: 50px; font-weight: 500; box-shadow: 0 5px 20px rgba(0,0,0,0.2); transition: transform 0.3s ease; z-index: 1000; }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+
+        footer { text-align: center; padding: 30px 20px; background: linear-gradient(135deg, var(--purple-dark) 0%, var(--teal-dark) 100%); color: var(--white); margin-top: 40px; }
+        footer a { color: var(--coral-light); text-decoration: none; font-weight: 500; }
+        footer a:hover { text-decoration: underline; color: var(--white); }
+        footer .footer-content { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .pulse { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
+        .text-center { text-align: center; }
+        .text-teal { color: var(--teal); }
+        .text-purple { color: var(--purple); }
+        .text-coral { color: var(--coral); }
+        .text-muted { color: var(--text-medium); }
+
+        /* SMART Letter Badge */
+        .smart-badge-bar { display: flex; justify-content: center; gap: 8px; margin-bottom: 25px; flex-wrap: wrap; }
+        .smart-letter { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 30px; font-size: 0.85rem; font-weight: 600; background: var(--light-gray); color: #B0B0B0; transition: all 0.3s ease; }
+        .smart-letter .letter { font-size: 1.1rem; font-weight: 700; }
+        .smart-letter.active { background: var(--teal); color: var(--white); box-shadow: 0 2px 10px rgba(0,180,180,0.3); }
+        .smart-letter .concepts { font-weight: 400; font-size: 0.8rem; }
+
+        /* SMART Visual Reference */
+        .smart-visual { display: flex; flex-direction: column; gap: 12px; margin: 20px 0; }
+        .smart-visual-item { display: flex; align-items: center; gap: 15px; padding: 12px 18px; border-radius: 12px; background: var(--light-gray); }
+        .smart-visual-item .letter-circle { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.2rem; color: var(--white); flex-shrink: 0; }
+        .smart-visual-item:nth-child(1) .letter-circle { background: var(--teal); }
+        .smart-visual-item:nth-child(2) .letter-circle { background: var(--purple); }
+        .smart-visual-item:nth-child(3) .letter-circle { background: var(--coral); }
+        .smart-visual-item:nth-child(4) .letter-circle { background: var(--mint); color: var(--text-dark); }
+        .smart-visual-item:nth-child(5) .letter-circle { background: var(--lavender); color: var(--text-dark); }
+        .smart-visual-item .concepts-text { font-size: 0.95rem; color: var(--text-dark); }
+        .smart-visual-item .concepts-text strong { color: var(--purple-dark); }
+
+        /* Recommendation Callout */
+        .recommendation-box { background: linear-gradient(135deg, #FFF5F4 0%, #FFF0EE 100%); border: 2px solid var(--coral); border-radius: 12px; padding: 20px; margin-bottom: 25px; font-size: 0.95rem; color: var(--text-dark); line-height: 1.7; }
+        .recommendation-box strong { color: var(--coral); }
+
+        /* Warning/Flag Styling */
+        .flag-item { background: #FFF5F4; border-left: 4px solid var(--coral); border-radius: 0 10px 10px 0; padding: 15px 20px; margin-bottom: 12px; }
+        .flag-item .flag-label { font-weight: 600; color: var(--coral); margin-bottom: 5px; }
+        .flag-item .flag-detail { color: var(--text-medium); font-size: 0.9rem; }
+
+        /* Resource check conditional note */
+        .resource-note { margin-top: 10px; padding: 12px 15px; background: #FFF5F4; border-radius: 8px; font-size: 0.88rem; color: var(--coral); display: none; }
+        .resource-note.visible { display: block; animation: slideDown 0.3s ease; }
+        .resource-input { margin-top: 10px; display: none; }
+        .resource-input.visible { display: block; animation: slideDown 0.3s ease; }
+
+        /* Celebrate/LetGo callout */
+        .callout-box { background: linear-gradient(135deg, var(--lavender-light) 0%, var(--mint-light) 100%); border-radius: 15px; padding: 25px; margin-bottom: 20px; border: 2px solid var(--purple-light); }
+        .callout-box h4 { color: var(--purple); font-size: 1.1rem; margin-bottom: 10px; }
+        .callout-box p { color: var(--text-dark); font-size: 0.95rem; line-height: 1.7; }
+
+        /* Summary panel */
+        .summary-panel { background: var(--lavender-light); border-radius: 15px; padding: 20px; margin-bottom: 20px; }
+        .summary-item { margin-bottom: 10px; }
+        .summary-item:last-child { margin-bottom: 0; }
+        .summary-label { font-weight: 600; color: var(--purple-dark); }
+        .summary-value { color: var(--text-medium); font-style: italic; }
+
+        /* Section header for results */
+        .section-header { font-weight: 600; font-size: 1.1rem; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+        .section-header.purple { color: var(--purple); }
+        .section-header.teal { color: var(--teal-dark); }
+        .section-header.coral { color: var(--coral); }
+        .section-header.mint { color: var(--mint); }
+
+        /* Resource area block */
+        .resource-area-block { margin-bottom: 25px; padding-bottom: 20px; border-bottom: 1px solid var(--light-gray); }
+        .resource-area-block:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+        /* Skip aim note */
+        .skip-note { margin-top: 15px; padding: 15px; background: var(--lavender-light); border-radius: 10px; font-size: 0.9rem; color: var(--text-medium); display: none; }
+        .skip-note.visible { display: block; animation: slideDown 0.3s ease; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero { padding: 40px 15px 30px; }
+            .hero h1 { font-size: 1.8rem; }
+            .hero .subtitle { font-size: 1rem; margin-bottom: 15px; }
+            .hero .intro { font-size: 0.95rem; line-height: 1.7; }
+            .card { padding: 25px; }
+            .button-group { flex-direction: column; }
+            .btn { width: 100%; }
+            .quote-block { font-size: 0.95rem; padding: 20px; line-height: 1.8; }
+            .smart-badge-bar { gap: 5px; }
+            .smart-letter { padding: 6px 10px; font-size: 0.75rem; }
+            .smart-letter .letter { font-size: 0.95rem; }
+            .smart-letter .concepts { display: none; }
+        }
+        @media (max-width: 480px) {
+            .hero { padding: 30px 15px 25px; }
+            .hero h1 { font-size: 1.5rem; }
+            .hero .subtitle { font-size: 0.9rem; margin-bottom: 10px; }
+            .aloha-greeting { font-size: 0.9rem; letter-spacing: 2px; margin-bottom: 10px; }
+            .hero .intro { font-size: 0.85rem; line-height: 1.6; }
+            .container { padding: 15px; }
+            .main-content { padding: 25px 10px; }
+            .card { padding: 20px; border-radius: 15px; }
+            .step-number { width: 30px; height: 30px; font-size: 0.9rem; }
+            .step-title { font-size: 1.2rem; }
+            .step-description { font-size: 0.9rem; }
+            select, input[type="text"], input[type="date"], textarea { padding: 12px 15px; font-size: 0.95rem; }
+            textarea { min-height: 120px; }
+            .hint-box { padding: 12px 15px; font-size: 0.8rem; }
+            .btn { padding: 12px 25px; font-size: 0.95rem; }
+            .card-result { padding: 25px 20px; border-radius: 15px; }
+            .quote-block { font-size: 0.9rem; padding: 15px; line-height: 1.7; }
+            .quote-block::before { font-size: 3rem; top: 5px; left: 10px; }
+            footer { padding: 20px 15px; margin-top: 30px; }
+            footer p { font-size: 0.85rem; }
+            .toast { padding: 12px 20px; font-size: 0.9rem; }
+            .step-indicator { gap: 6px; }
+            .step-dot { width: 10px; height: 10px; }
+        }
+        @media (max-width: 360px) {
+            .hero h1 { font-size: 1.3rem; }
+            .hero .intro { font-size: 0.8rem; }
+            .step-title { font-size: 1.1rem; }
+            .btn { padding: 10px 20px; font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="wave-bg">
+        <svg class="wave-1" viewBox="0 0 1440 320" preserveAspectRatio="none"><path fill="#7DD3C0" d="M0,160L48,170.7C96,181,192,203,288,197.3C384,192,480,160,576,165.3C672,171,768,213,864,218.7C960,224,1056,192,1152,165.3C1248,139,1344,117,1392,106.7L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>
+        <svg class="wave-2" viewBox="0 0 1440 320" preserveAspectRatio="none"><path fill="#C4B5E0" d="M0,256L48,234.7C96,213,192,171,288,165.3C384,160,480,192,576,197.3C672,203,768,181,864,181.3C960,181,1056,203,1152,208C1248,213,1344,203,1392,197.3L1440,192L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>
+        <svg class="wave-3" viewBox="0 0 1440 320" preserveAspectRatio="none"><path fill="#00B4B4" d="M0,288L48,272C96,256,192,224,288,218.7C384,213,480,235,576,245.3C672,256,768,256,864,234.7C960,213,1056,171,1152,165.3C1248,160,1344,192,1392,208L1440,224L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>
+    </div>
+    <div class="mana-particles" id="manaParticles"></div>
+
+    <header class="hero">
+        <div class="hero-content">
+            <div class="aloha-greeting"><span>NLP &amp; Huna Tool</span></div>
+            <h1>Dr Matt <span class="highlight">SMART Goal Generator</span></h1>
+            <h2 class="subtitle">Create Clear &amp; Concise Goals That Get Results</h2>
+            <p class="intro">
+                Your <strong>SMART goal</strong> is a clear, concise target &mdash; an end goal that flows from your Aim and moves you one step closer to your North Star. Using Dr. Matt's expanded SMART framework, this tool walks you through each element and assembles your answers into a complete goal written in narrative form &mdash; the way successful people set their goals.
+            </p>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="step-indicator" id="stepIndicator">
+                <div class="step-dot active" id="dot1"></div>
+                <div class="step-dot" id="dot2"></div>
+                <div class="step-dot" id="dot3"></div>
+                <div class="step-dot" id="dot4"></div>
+                <div class="step-dot" id="dot5"></div>
+                <div class="step-dot" id="dot6"></div>
+                <div class="step-dot" id="dot7"></div>
+                <div class="step-dot" id="dot8"></div>
+                <div class="step-dot" id="dot9"></div>
+                <div class="step-dot" id="dot10"></div>
+                <div class="step-dot" id="dot11"></div>
+                <div class="step-dot" id="dot12"></div>
+            </div>
+
+            <!-- SCREEN 1: Area of Life -->
+            <div class="card fade-in" id="step1">
+                <span class="step-number">1</span>
+                <h3 class="step-title">Choose Your Area of Life</h3>
+                <p class="step-description">Which area of life is this SMART goal for? Pick one area to focus on.</p>
+                <label for="areaSelect">Select your area of life:</label>
+                <div class="select-wrapper">
+                    <select id="areaSelect" onchange="handleAreaChange()">
+                        <option value="">-- Choose an area --</option>
+                        <option value="Career">Career</option>
+                        <option value="Family">Family</option>
+                        <option value="Relationships">Relationships</option>
+                        <option value="Personal Growth & Development">Personal Growth &amp; Development</option>
+                        <option value="Fitness & Nutrition">Fitness &amp; Nutrition</option>
+                        <option value="Spirituality">Spirituality</option>
+                        <option value="custom">Other (specify your own)...</option>
+                    </select>
+                </div>
+                <div class="custom-input-wrapper" id="customAreaWrapper">
+                    <label for="customArea">Enter your custom area:</label>
+                    <input type="text" id="customArea" placeholder="e.g., Community Leadership, Athletic Performance...">
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="navTo('stepAim', 2)" id="step1ContinueBtn" disabled>Continue</button>
+                </div>
+            </div>
+
+            <!-- SCREEN 2: Paste Your Aim -->
+            <div class="card hidden" id="stepAim">
+                <span class="step-number">2</span>
+                <h3 class="step-title">Your Aim &mdash; Your North Star</h3>
+                <p class="step-description">If you've already written an Aim for this area, paste it here. Your SMART goal is the next logical step toward your Aim &mdash; your North Star.</p>
+                <div class="form-field">
+                    <label for="aimInput">Paste your Aim here:</label>
+                    <textarea id="aimInput" placeholder="Paste your Aim paragraph here..."></textarea>
+                </div>
+                <div class="skip-note" id="skipAimNote">No problem &mdash; we recommend creating one with the Dr Matt Aim Generator after you finish here.</div>
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="navTo('step1', 1)">Back</button>
+                    <button class="btn btn-secondary" onclick="skipAim()">Skip &mdash; I don't have an Aim yet</button>
+                    <button class="btn btn-primary" onclick="navTo('stepOrientation', 3)">Continue</button>
+                </div>
+            </div>
+
+            <!-- SCREEN 3: How This Works -->
+            <div class="card hidden" id="stepOrientation">
+                <h3 class="step-title">How This Works</h3>
+                <p class="step-description">We're about to walk you through the SMART goal framework &mdash; but not in the order you might expect.</p>
+                <p class="step-description">In Dr. Matt's approach, some elements of SMART need to come before others to set you up for success. For example, we'll start with positive, toward-what-you-want language before you write your specifics &mdash; because the direction you're facing shapes everything you write after it.</p>
+                <p class="step-description">Trust the process. By the end, every letter in SMART will be covered, and you'll have a complete goal written in narrative form.</p>
+                <div class="smart-visual">
+                    <div class="smart-visual-item">
+                        <div class="letter-circle">S</div>
+                        <div class="concepts-text"><strong>Specific</strong> + Simple</div>
+                    </div>
+                    <div class="smart-visual-item">
+                        <div class="letter-circle">M</div>
+                        <div class="concepts-text"><strong>Measurable</strong> + Meaningful to You</div>
+                    </div>
+                    <div class="smart-visual-item">
+                        <div class="letter-circle">A</div>
+                        <div class="concepts-text"><strong>Achievable</strong> + All Areas + As If Now</div>
+                    </div>
+                    <div class="smart-visual-item">
+                        <div class="letter-circle">R</div>
+                        <div class="concepts-text"><strong>Realistic</strong> + Responsible / Ecological</div>
+                    </div>
+                    <div class="smart-visual-item">
+                        <div class="letter-circle">T</div>
+                        <div class="concepts-text"><strong>Timed</strong> + Toward What You Want</div>
+                    </div>
+                </div>
+                <div class="button-group" style="justify-content: center;">
+                    <button class="btn btn-secondary" onclick="navTo('stepAim', 2)">Back</button>
+                    <button class="btn btn-coral pulse" onclick="navTo('stepToward', 4)">Let's Begin</button>
+                </div>
+            </div>
+
+            <!-- SCREEN 4: Toward What You Want -->
+            <div class="card hidden" id="stepToward">
+                <div class="smart-badge-bar">
+                    <span class="smart-letter"><span class="letter">S</span></span>
+                    <span class="smart-letter"><span class="letter">M</span></span>
+                    <span class="smart-letter"><span class="letter">A</span></span>
+                    <span class="smart-letter"><span class="letter">R</span></span>
+                    <span class="smart-letter active"><span class="letter">T</span> <span class="concepts">Toward What You Want</span></span>
+                </div>
+                <h3 class="step-title">Set Your Direction</h3>
+                <p class="step-description">Before we get specific, let's set the direction. Describe your goal in positive, toward-what-you-want language. What do you want to experience, create, and feel? Give as much detail as you can.</p>
+                <p class="text-muted" style="margin-bottom: 20px; font-size: 0.9rem;">Not what you want to get away from &mdash; what you want instead.</p>
+                <div class="form-field">
+                    <label for="towardInput">Your keywords and phrases:</label>
+                    <textarea id="towardInput" placeholder="Describe what you want in positive language..."></textarea>
+                </div>
+                <div class="hint-box">
+                    <strong>Tip:</strong> Write what you WANT, not what you want to avoid. Instead of "no more debt" write "financial freedom." Instead of "stop feeling tired" write "vibrant energy every morning." Instead of "no more fighting with my partner" write "calm, respectful communication."
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="navTo('stepOrientation', 3)">Back</button>
+                    <button class="btn btn-primary" onclick="navTo('stepSpecific', 5)" id="towardContinueBtn" disabled>Continue</button>
+                </div>
+            </div>
+
+            <!-- SCREEN 5: Specific -->
+            <div class="card hidden" id="stepSpecific">
+                <div class="smart-badge-bar">
+                    <span class="smart-letter active"><span class="letter">S</span> <span class="concepts">Specific + Simple</span></span>
+                    <span class="smart-letter"><span class="letter">M</span></span>
+                    <span class="smart-letter"><span class="letter">A</span></span>
+                    <span class="smart-letter"><span class="letter">R</span></span>
+                    <span class="smart-letter"><span class="letter">T</span></span>
+                </div>
+                <h3 class="step-title">What Do You Want to Achieve?</h3>
+                <p class="step-description">Specifically, what do you want to accomplish in <strong id="specificAreaLabel"></strong>? Use keywords and short phrases &mdash; write from your heart first, not your head. Give as much detail as you can. What does success look like when this goal is done?</p>
+                <div class="form-field">
+                    <label for="specificInput">Your keywords and phrases:</label>
+                    <textarea id="specificInput" placeholder="Enter specifics of your goal..."></textarea>
+                </div>
+                <div class="hint-box" id="specificHint"></div>
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="navTo('stepToward', 4)">Back</button>
+                    <button class="btn btn-primary" onclick="navTo('stepMeasurable', 6)" id="specificContinueBtn" disabled>Continue</button>
+                </div>
+            </div>
+
+            <!-- SCREEN 6: Measurable -->
+            <div class="card hidden" id="stepMeasurable">
+                <div class="smart-badge-bar">
+                    <span class="smart-letter"><span class="letter">S</span></span>
+                    <span class="smart-letter active"><span class="letter">M</span> <span class="concepts">Measurable</span></span>
+                    <span class="smart-letter"><span class="letter">A</span></span>
+                    <span class="smart-letter"><span class="letter">R</span></span>
+                    <span class="smart-letter"><span class="letter">T</span></span>
+                </div>
+                <h3 class="step-title">How Will You Measure It?</h3>
+                <p class="step-description">How will you know you're making progress? What are the specific numbers, milestones, or evidence that tell you you're on track? Give as much detail as you can.</p>
+                <div class="form-field">
+                    <label for="measurableInput">Your keywords and phrases:</label>
+                    <textarea id="measurableInput" placeholder="Enter your measurements and milestones..."></textarea>
+                </div>
+                <div class="hint-box" id="measurableHint"></div>
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="navTo('stepSpecific', 5)">Back</button>
+                    <button class="btn btn-primary" onclick="navTo('stepMeaningful', 7)" id="measurableContinueBtn" disabled>Continue</button>
+                </div>
+            </div>
+
+            <!-- SCREEN 7: Meaningful -->
+            <div class="card hidden" id="stepMeaningful">
+                <div class="smart-badge-bar">
+                    <span class="smart-letter"><span class="letter">S</span></span>
+                    <span class="smart-letter active"><span class="letter">M</span> <span class="concepts">Meaningful to You</span></span>
+                    <span class="smart-letter"><span class="letter">A</span></span>
+                    <span class="smart-letter"><span class="letter">R</span></span>
+                    <span class="smart-letter"><span class="letter">T</span></span>
+                </div>
+                <h3 class="step-title">Why Is This Meaningful to YOU?</h3>
+                <p class="step-description">This goal has to be yours &mdash; not your spouse's, not your boss's, not what anyone else thinks you should want. Why do YOU want this? What fires you up about it? Give as much detail as you can.</p>
+                <div class="form-field">
+                    <label for="meaningfulInput">Your keywords and phrases:</label>
+                    <textarea id="meaningfulInput" placeholder="Why does this matter to you personally..."></textarea>
+                </div>
+                <div class="hint-box" id="meaningfulHint"></div>
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="navTo('stepMeasurable', 6)">Back</button>
+                    <button class="btn btn-primary" onclick="navTo('stepAchievable', 8)" id="meaningfulContinueBtn" disabled>Continue</button>
+                </div>
+            </div>
+
+            <!-- SCREEN 8: Achievable + Realistic + Timed -->
+            <div class="card hidden" id="stepAchievable">
+                <div class="smart-badge-bar">
+                    <span class="smart-letter"><span class="letter">S</span></span>
+                    <span class="smart-letter"><span class="letter">M</span></span>
+                    <span class="smart-letter active"><span class="letter">A</span> <span class="concepts">Achievable</span></span>
+                    <span class="smart-letter"><span class="letter">R</span></span>
+                    <span class="smart-letter active"><span class="letter">T</span> <span class="concepts">Timed</span></span>
+                </div>
+                <div class="recommendation-box">
+                    <strong>Before you answer:</strong> Open a new browser tab and ask your preferred AI assistant what's achievable and realistic for your goal. For example: "What's a realistic timeline for [your goal]?" or "What has someone else accomplished doing [this]?" Use what you learn to answer below. Keep this app open in your browser &mdash; your work will be here when you come back.
+                </div>
+                <h3 class="step-title">Is This Achievable and Realistic?</h3>
+                <p class="step-description">Based on your research, what's achievable and realistic? Who has done something similar, and what did it take? Give as much detail as you can.</p>
+                <div class="form-field">
+                    <label for="achievableInput">Your keywords and phrases:</label>
+                    <textarea id="achievableInput" placeholder="What's achievable based on your research..."></textarea>
+                </div>
+                <div class="hint-box" id="achievableHint"></div>
+                <p class="text-muted" style="margin-top: 15px; font-size: 0.9rem; font-style: italic;">Set your benchmark based on what's been done &mdash; then leave room for a miracle.</p>
+                <div class="form-field" style="margin-top: 25px;">
+                    <label for="targetDate">Based on your research, what is your target date? This is the date you will have accomplished this goal.</label>
+                    <input type="date" id="targetDate">
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="navTo('stepMeaningful', 7)">Back</button>
+                    <button class="btn btn-primary" onclick="goToFirstResourceCheck()" id="achievableContinueBtn" disabled>Continue</button>
+                </div>
+            </div>
+
+            <!-- SCREEN 9a: Resource Check - Spirituality + Personal Growth -->
+            <div class="card hidden" id="stepResourceSpiritGrowth">
+                <div class="smart-badge-bar">
+                    <span class="smart-letter"><span class="letter">S</span></span>
+                    <span class="smart-letter"><span class="letter">M</span></span>
+                    <span class="smart-letter active"><span class="letter">A</span> <span class="concepts">All Areas of Your Life</span></span>
+                    <span class="smart-letter"><span class="letter">R</span></span>
+                    <span class="smart-letter"><span class="letter">T</span></span>
+                </div>
+                <h3 class="step-title">Resource Check</h3>
+                <p class="step-description">Your goal doesn't exist in a vacuum. Let's make sure the other areas of your life can support you.</p>
+                <div id="resourceSpiritualityBlock" class="resource-area-block">
+                    <label>Can your <strong>Spirituality</strong> support you in achieving this goal?</label>
+                    <div class="options-container" id="rcSpirituality"></div>
+                    <div class="resource-input" id="rcSpiritualityInput">
+                        <input type="text" id="rcSpiritualityNote" placeholder="What might need to change?">
+                    </div>
+                    <div class="resource-note" id="rcSpiritualityAdvice">Consider adjusting your target or extending your timeline to account for this. You can go back and change your target date if needed.</div>
+                </div>
+                <div id="resourcePersonalGrowthBlock" class="resource-area-block">
+                    <label>Can your <strong>Personal Growth &amp; Development</strong> support you in achieving this goal?</label>
+                    <div class="options-container" id="rcPersonalGrowth"></div>
+                    <div class="resource-input" id="rcPersonalGrowthInput">
+                        <input type="text" id="rcPersonalGrowthNote" placeholder="What might need to change?">
+                    </div>
+                    <div class="resource-note" id="rcPersonalGrowthAdvice">Consider adjusting your target or extending your timeline to account for this. You can go back and change your target date if needed.</div>
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="navTo('stepAchievable', 8)">Back</button>
+                    <button class="btn btn-primary" onclick="goToResourceFamilyFitness()" id="rc9aContinueBtn" disabled>Continue</button>
+                </div>
+            </div>
+
+            <!-- SCREEN 9b: Resource Check - Family + Fitness -->
+            <div class="card hidden" id="stepResourceFamilyFitness">
+                <div class="smart-badge-bar">
+                    <span class="smart-letter"><span class="letter">S</span></span>
+                    <span class="smart-letter"><span class="letter">M</span></span>
+                    <span class="smart-letter active"><span class="letter">A</span> <span class="concepts">All Areas of Your Life</span></span>
+                    <span class="smart-letter"><span class="letter">R</span></span>
+                    <span class="smart-letter"><span class="letter">T</span></span>
+                </div>
+                <h3 class="step-title">Resource Check</h3>
+                <p class="step-description">Your goal doesn't exist in a vacuum. Let's make sure the other areas of your life can support you.</p>
+                <div id="resourceFamilyBlock" class="resource-area-block">
+                    <label>Can your <strong>Family</strong> support you in achieving this goal?</label>
+                    <div class="options-container" id="rcFamily"></div>
+                    <div class="resource-input" id="rcFamilyInput">
+                        <input type="text" id="rcFamilyNote" placeholder="What might need to change?">
+                    </div>
+                    <div class="resource-note" id="rcFamilyAdvice">Consider adjusting your target or extending your timeline to account for this. You can go back and change your target date if needed.</div>
+                </div>
+                <div id="resourceFitnessBlock" class="resource-area-block">
+                    <label>Can your <strong>Fitness &amp; Nutrition</strong> support you in achieving this goal?</label>
+                    <div class="options-container" id="rcFitness"></div>
+                    <div class="resource-input" id="rcFitnessInput">
+                        <input type="text" id="rcFitnessNote" placeholder="What might need to change?">
+                    </div>
+                    <div class="resource-note" id="rcFitnessAdvice">Consider adjusting your target or extending your timeline to account for this. You can go back and change your target date if needed.</div>
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="goBackFromResourceFamilyFitness()">Back</button>
+                    <button class="btn btn-primary" onclick="goToResourceCareer()" id="rc9bContinueBtn" disabled>Continue</button>
+                </div>
+            </div>
+
+            <!-- SCREEN 9c: Resource Check - Career -->
+            <div class="card hidden" id="stepResourceCareer">
+                <div class="smart-badge-bar">
+                    <span class="smart-letter"><span class="letter">S</span></span>
+                    <span class="smart-letter"><span class="letter">M</span></span>
+                    <span class="smart-letter active"><span class="letter">A</span> <span class="concepts">All Areas of Your Life</span></span>
+                    <span class="smart-letter"><span class="letter">R</span></span>
+                    <span class="smart-letter"><span class="letter">T</span></span>
+                </div>
+                <h3 class="step-title">Resource Check</h3>
+                <p class="step-description">Your goal doesn't exist in a vacuum. Let's make sure the other areas of your life can support you.</p>
+                <div id="resourceCareerBlock" class="resource-area-block">
+                    <label>Can your <strong>Career</strong> support you in achieving this goal?</label>
+                    <div class="options-container" id="rcCareer"></div>
+                    <div class="resource-input" id="rcCareerInput">
+                        <input type="text" id="rcCareerNote" placeholder="What might need to change?">
+                    </div>
+                    <div class="resource-note" id="rcCareerAdvice">Consider adjusting your target or extending your timeline to account for this. You can go back and change your target date if needed.</div>
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="goBackFromResourceCareer()">Back</button>
+                    <button class="btn btn-primary" onclick="goToResourceRelationships()" id="rc9cContinueBtn" disabled>Continue</button>
+                </div>
+            </div>
+
+            <!-- SCREEN 9d: Resource Check - Relationships -->
+            <div class="card hidden" id="stepResourceRelationships">
+                <div class="smart-badge-bar">
+                    <span class="smart-letter"><span class="letter">S</span></span>
+                    <span class="smart-letter"><span class="letter">M</span></span>
+                    <span class="smart-letter active"><span class="letter">A</span> <span class="concepts">All Areas of Your Life</span></span>
+                    <span class="smart-letter"><span class="letter">R</span></span>
+                    <span class="smart-letter"><span class="letter">T</span></span>
+                </div>
+                <h3 class="step-title">Resource Check</h3>
+                <p class="step-description">Your goal doesn't exist in a vacuum. Let's make sure the other areas of your life can support you.</p>
+                <div id="resourceRelationshipsBlock" class="resource-area-block">
+                    <label>Can your <strong>Relationships</strong> support you in achieving this goal?</label>
+                    <div class="options-container" id="rcRelationships"></div>
+                    <div class="resource-input" id="rcRelationshipsInput">
+                        <input type="text" id="rcRelationshipsNote" placeholder="What might need to change?">
+                    </div>
+                    <div class="resource-note" id="rcRelationshipsAdvice">Consider adjusting your target or extending your timeline to account for this. You can go back and change your target date if needed.</div>
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="goBackFromResourceRelationships()">Back</button>
+                    <button class="btn btn-primary" onclick="navTo('stepEcology', 10)" id="rc9dContinueBtn" disabled>Continue</button>
+                </div>
+            </div>
+
+            <!-- SCREEN 10: Ecology Check -->
+            <div class="card hidden" id="stepEcology">
+                <div class="smart-badge-bar">
+                    <span class="smart-letter"><span class="letter">S</span></span>
+                    <span class="smart-letter"><span class="letter">M</span></span>
+                    <span class="smart-letter"><span class="letter">A</span></span>
+                    <span class="smart-letter active"><span class="letter">R</span> <span class="concepts">Responsible + Ecological</span></span>
+                    <span class="smart-letter"><span class="letter">T</span></span>
+                </div>
+                <h3 class="step-title">Ecology Check</h3>
+                <p class="step-description">Is this goal ecological?</p>
+                <div class="resource-area-block">
+                    <label>Is this goal good for <strong>you</strong>?</label>
+                    <div class="options-container" id="ecoSelf"></div>
+                </div>
+                <div class="resource-area-block">
+                    <label>Is this goal good for the <strong>people in your life</strong>?</label>
+                    <div class="options-container" id="ecoOthers"></div>
+                </div>
+                <div class="resource-area-block">
+                    <label>Is this goal good for your <strong>community</strong>?</label>
+                    <div class="options-container" id="ecoCommunity"></div>
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="goBackFromEcology()">Back</button>
+                    <button class="btn btn-primary" onclick="goToWarningOrReview()" id="ecologyContinueBtn" disabled>Continue</button>
+                </div>
+            </div>
+
+            <!-- SCREEN 11: Warning (Conditional) -->
+            <div class="card hidden" id="stepWarning">
+                <h3 class="step-title" style="color: var(--coral);">Before You Continue</h3>
+                <p class="step-description">Let's take a look at a few areas that may need your attention.</p>
+                <div id="warningFlags"></div>
+                <p class="text-muted" style="margin-top: 20px; font-size: 0.9rem;">You can go back and adjust your answers, or continue knowing these areas need attention.</p>
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="navTo('stepEcology', 10)">Go Back and Adjust</button>
+                    <button class="btn btn-primary" onclick="navTo('stepReview', 11)">Continue to Review</button>
+                </div>
+            </div>
+
+            <!-- SCREEN 12: Review -->
+            <div class="card hidden" id="stepReview">
+                <h3 class="step-title">Review Your SMART Goal</h3>
+                <p class="step-description">Here's everything you've entered. Review it, make any changes, or generate your SMART goal.</p>
+                <div class="summary-panel" id="reviewSummary"></div>
+                <div class="button-group" style="justify-content: center;">
+                    <button class="btn btn-secondary" onclick="navTo('stepToward', 4)">Edit Answers</button>
+                    <button class="btn btn-coral pulse" onclick="generateSmartGoal()">Generate My SMART Goal</button>
+                </div>
+            </div>
+
+            <!-- SCREEN 13: Loading -->
+            <div class="card hidden text-center" id="stepLoading">
+                <div style="padding: 40px;">
+                    <div class="spinner spinner-teal" style="margin: 0 auto 20px;"></div>
+                    <h3 class="step-title">Crafting Your SMART Goal...</h3>
+                    <p class="step-description">Assembling your narrative in present tense, as-if-now language...</p>
+                </div>
+            </div>
+
+            <!-- SCREEN 14: Result -->
+            <div class="card-result hidden" id="resultCard">
+                <div class="text-center" style="margin-bottom: 30px;">
+                    <h2 style="font-size: 1.6rem; color: var(--purple); margin-bottom: 10px;">Your SMART Goal</h2>
+                    <span class="badge" id="resultAreaBadge"></span>
+                </div>
+                <div class="section-header purple">OPENING DECLARATION</div>
+                <div class="quote-block quote-block-purple" id="resultOpening"></div>
+                <div class="section-header teal">WHAT I HAVE ACHIEVED</div>
+                <div class="quote-block quote-block-teal" id="resultAchieved"></div>
+                <div class="section-header coral">WHY THIS MATTERS</div>
+                <div class="quote-block quote-block-coral" id="resultWhyMatters"></div>
+                <div class="section-header mint">HOW I GOT HERE</div>
+                <div class="quote-block quote-block-mint" id="resultHowGotHere"></div>
+                <div class="section-header purple">THE SUPPORT AROUND ME</div>
+                <div class="quote-block quote-block-purple" id="resultSupport"></div>
+                <div id="resultAreasToWatchWrapper">
+                    <div class="section-header coral">AREAS TO WATCH</div>
+                    <div class="quote-block quote-block-coral" id="resultAreasToWatch"></div>
+                </div>
+                <div class="callout-box">
+                    <h4>Celebrate at 90%</h4>
+                    <p id="resultCelebrate"></p>
+                </div>
+                <div class="callout-box">
+                    <h4>Let Go of the Form</h4>
+                    <p id="resultLetGo"></p>
+                </div>
+                <div class="button-group" style="justify-content: center;">
+                    <button class="btn btn-primary" onclick="copyToClipboard()">Copy to Clipboard</button>
+                    <button class="btn btn-purple" onclick="downloadPDF()">Download as PDF</button>
+                    <button class="btn btn-coral" onclick="startOver()">Start Over</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">SMART Goal copied to clipboard!</div>
+
+    <footer>
+        <div class="footer-content">
+            <p>Created by <a href="https://www.empowermentinc.com" target="_blank">Empowerment, Inc.</a></p>
+            <p style="opacity: 0.8; font-size: 0.9rem;">Powered by NLP &amp; Huna Wisdom</p>
+        </div>
+    </footer>
+
+    <script>
+        // ==========================================
+        // SESSION DATA
+        // ==========================================
+        const sessionData = {
+            area: '',
+            customArea: '',
+            aim: '',
+            toward: '',
+            specific: '',
+            measurable: '',
+            meaningful: '',
+            achievable: '',
+            targetDate: '',
+            resourceChecks: {
+                spirituality: { status: '', note: '' },
+                personalGrowth: { status: '', note: '' },
+                family: { status: '', note: '' },
+                fitness: { status: '', note: '' },
+                career: { status: '', note: '' },
+                relationships: { status: '', note: '' }
+            },
+            ecology: {
+                goodForSelf: '',
+                goodForOthers: '',
+                goodForCommunity: ''
+            },
+            hasFlags: false,
+            generated: {
+                opening: '',
+                achieved: '',
+                whyMatters: '',
+                howGotHere: '',
+                support: '',
+                areasToWatch: '',
+                celebrateAt90: '',
+                letGoForm: ''
+            }
+        };
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        function createManaParticles() {
+            const container = document.getElementById('manaParticles');
+            for (let i = 0; i < 20; i++) {
+                const p = document.createElement('div');
+                p.className = 'mana-particle';
+                p.style.left = Math.random() * 100 + '%';
+                p.style.animationDelay = Math.random() * 20 + 's';
+                p.style.animationDuration = (15 + Math.random() * 10) + 's';
+                container.appendChild(p);
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            if (message) toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        // ==========================================
+        // NAVIGATION
+        // ==========================================
+        function hideAllSteps() {
+            document.querySelectorAll('.card, .card-result').forEach(c => c.classList.add('hidden'));
+        }
+
+        function showStep(stepId) {
+            hideAllSteps();
+            const step = document.getElementById(stepId);
+            if (step) {
+                step.classList.remove('hidden');
+                step.classList.add('fade-in');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateDots(activeDot) {
+            for (let i = 1; i <= 12; i++) {
+                const dot = document.getElementById('dot' + i);
+                dot.classList.remove('active', 'completed');
+                if (i < activeDot) dot.classList.add('completed');
+                if (i === activeDot) dot.classList.add('active');
+            }
+        }
+
+        function navTo(stepId, dotNum) {
+            saveCurrentInputs();
+            if (dotNum) updateDots(dotNum);
+            showStep(stepId);
+            updateAreaSpecificHints();
+        }
+
+        function saveCurrentInputs() {
+            const area = document.getElementById('areaSelect').value;
+            if (area === 'custom') {
+                sessionData.area = 'Other';
+                sessionData.customArea = document.getElementById('customArea').value;
+            } else {
+                sessionData.area = area;
+                sessionData.customArea = '';
+            }
+            sessionData.aim = document.getElementById('aimInput').value;
+            sessionData.toward = document.getElementById('towardInput').value;
+            sessionData.specific = document.getElementById('specificInput').value;
+            sessionData.measurable = document.getElementById('measurableInput').value;
+            sessionData.meaningful = document.getElementById('meaningfulInput').value;
+            sessionData.achievable = document.getElementById('achievableInput').value;
+            sessionData.targetDate = document.getElementById('targetDate').value;
+            // Save resource check notes
+            ['Spirituality', 'PersonalGrowth', 'Family', 'Fitness', 'Career', 'Relationships'].forEach(key => {
+                const noteEl = document.getElementById('rc' + key + 'Note');
+                if (noteEl) {
+                    const dataKey = key.charAt(0).toLowerCase() + key.slice(1);
+                    sessionData.resourceChecks[dataKey].note = noteEl.value;
+                }
+            });
+        }
+
+        function getArea() {
+            return sessionData.customArea || sessionData.area;
+        }
+
+        // ==========================================
+        // AREA SELECTION
+        // ==========================================
+        function handleAreaChange() {
+            const select = document.getElementById('areaSelect');
+            const customWrapper = document.getElementById('customAreaWrapper');
+            const customInput = document.getElementById('customArea');
+            const btn = document.getElementById('step1ContinueBtn');
+            if (select.value === 'custom') {
+                customWrapper.classList.add('visible');
+                customInput.focus();
+                btn.disabled = !customInput.value.trim();
+            } else {
+                customWrapper.classList.remove('visible');
+                btn.disabled = !select.value;
+            }
+        }
+        document.getElementById('customArea').addEventListener('input', function() {
+            document.getElementById('step1ContinueBtn').disabled = !this.value.trim();
+        });
+
+        // ==========================================
+        // AIM SKIP
+        // ==========================================
+        function skipAim() {
+            document.getElementById('aimInput').value = '';
+            document.getElementById('skipAimNote').classList.add('visible');
+            sessionData.aim = '';
+            navTo('stepOrientation', 3);
+        }
+
+        // ==========================================
+        // AREA-SPECIFIC HINTS
+        // ==========================================
+        const areaHints = {
+            specific: {
+                'Career': '<strong>Examples:</strong> promotion to director, lead a team of 10, $150K salary, launch coaching practice, close 20 deals this year',
+                'Fitness & Nutrition': '<strong>Examples:</strong> weigh 185 lbs, 15% body fat, run a half marathon, meal prep weekly, work out 5 days a week',
+                'Relationships': '<strong>Examples:</strong> deeper connection with partner, weekly date nights, honest communication, feel safe being vulnerable',
+                'Family': '<strong>Examples:</strong> quality time with kids daily, family dinner 5 nights a week, attend every game, plan a family vacation',
+                'Personal Growth & Development': '<strong>Examples:</strong> complete NLP Master Prac, read 2 books a month, journal daily, find a mentor',
+                'Spirituality': '<strong>Examples:</strong> daily meditation practice, attend ceremony monthly, deepen my Huna studies, feel connected to source'
+            },
+            measurable: {
+                'Career': '<strong>Examples:</strong> monthly revenue of $12K, 5 new clients per quarter, promotion by Q3, team grows to 8 people',
+                'Fitness & Nutrition': '<strong>Examples:</strong> body fat percentage, pants size, number of pull-ups, miles run, meals prepped per week',
+                'Relationships': '<strong>Examples:</strong> 3 date nights per month, daily check-in conversations, one weekend trip per quarter',
+                'Family': '<strong>Examples:</strong> dinners together per week, school events attended, hours of quality time on weekends',
+                'Personal Growth & Development': '<strong>Examples:</strong> courses completed, books read per month, journal entries per week, hours of practice',
+                'Spirituality': '<strong>Examples:</strong> meditation sessions per week, ceremonies attended, minutes in daily practice, journal reflections'
+            },
+            meaningful: {
+                'Career': '<strong>Examples:</strong> freedom to work on my terms, provide for my family, prove to myself I can do it, build something I\'m proud of, leave a legacy',
+                'Fitness & Nutrition': '<strong>Examples:</strong> feel comfortable in my own skin, have energy to play with my kids, be around for my grandkids, feel strong and alive',
+                'Relationships': '<strong>Examples:</strong> I deserve real love, I want to be fully seen, my partner deserves my best, I\'m done settling',
+                'Family': '<strong>Examples:</strong> my kids will remember me being present, break the cycle from my childhood, create traditions that last',
+                'Personal Growth & Development': '<strong>Examples:</strong> I\'ve always known I was meant for more, this is who I\'m becoming, I refuse to stay stuck',
+                'Spirituality': '<strong>Examples:</strong> I feel called to go deeper, my soul needs this, I want to live aligned not just busy, this is my path'
+            },
+            achievable: {
+                'Career': '<strong>Examples:</strong> colleague hit $200K in 18 months, industry average for this role is $130K, mentor built her practice in one year',
+                'Fitness & Nutrition': '<strong>Examples:</strong> lost 30 lbs in 6 months on keto, trainer says 1-2 lbs per week is healthy, friend ran a half marathon after 4 months of training',
+                'Relationships': '<strong>Examples:</strong> couples who do weekly dates report higher satisfaction, therapist says 6 months of consistent effort shifts patterns',
+                'Family': '<strong>Examples:</strong> families who eat together 5x/week show stronger bonds in research, other parents manage this with similar schedules',
+                'Personal Growth & Development': '<strong>Examples:</strong> Master Prac is a 7-day training in July, average person reads 2 books/month with 30 min daily reading',
+                'Spirituality': '<strong>Examples:</strong> experienced meditators build a daily practice in about 60 days, Huna Level 1 and 2 is 9 days in March or September'
+            }
+        };
+
+        function updateAreaSpecificHints() {
+            const area = getArea();
+            document.getElementById('specificAreaLabel').textContent = area || 'your area';
+            ['specific', 'measurable', 'meaningful', 'achievable'].forEach(section => {
+                const el = document.getElementById(section + 'Hint');
+                if (el) {
+                    el.innerHTML = areaHints[section][area] || ('<strong>Examples:</strong> Enter the keywords and phrases that describe your ' + section + ' goals.');
+                }
+            });
+        }
+
+        // ==========================================
+        // TEXTAREA VALIDATION
+        // ==========================================
+        function setupTextareaValidation(textareaId, btnId) {
+            document.getElementById(textareaId).addEventListener('input', function() {
+                document.getElementById(btnId).disabled = !this.value.trim();
+            });
+        }
+        setupTextareaValidation('towardInput', 'towardContinueBtn');
+        setupTextareaValidation('specificInput', 'specificContinueBtn');
+        setupTextareaValidation('measurableInput', 'measurableContinueBtn');
+        setupTextareaValidation('meaningfulInput', 'meaningfulContinueBtn');
+
+        // Achievable needs both textarea AND date
+        function checkAchievableReady() {
+            const hasText = document.getElementById('achievableInput').value.trim();
+            const hasDate = document.getElementById('targetDate').value;
+            document.getElementById('achievableContinueBtn').disabled = !(hasText && hasDate);
+        }
+        document.getElementById('achievableInput').addEventListener('input', checkAchievableReady);
+        document.getElementById('targetDate').addEventListener('change', checkAchievableReady);
+
+        // ==========================================
+        // RESOURCE CHECK OPTION BUTTONS
+        // ==========================================
+        function createResourceOptions(containerId, dataKey) {
+            const container = document.getElementById(containerId);
+            const options = ['Fully supports', 'Needs adjustment', 'Could be a problem'];
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt;
+                btn.onclick = function() {
+                    container.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    sessionData.resourceChecks[dataKey].status = opt;
+                    // Show/hide conditional inputs
+                    const inputEl = document.getElementById('rc' + capitalize(dataKey) + 'Input');
+                    const adviceEl = document.getElementById('rc' + capitalize(dataKey) + 'Advice');
+                    if (opt !== 'Fully supports') {
+                        if (inputEl) inputEl.classList.add('visible');
+                        if (adviceEl) adviceEl.classList.add('visible');
+                    } else {
+                        if (inputEl) inputEl.classList.remove('visible');
+                        if (adviceEl) adviceEl.classList.remove('visible');
+                    }
+                    updateResourceContinueButtons();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function capitalize(str) {
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+
+        function createEcologyOptions(containerId, dataKey) {
+            const container = document.getElementById(containerId);
+            ['Yes', 'No'].forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt;
+                btn.onclick = function() {
+                    container.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    sessionData.ecology[dataKey] = opt.toLowerCase();
+                    updateEcologyContinue();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function updateResourceContinueButtons() {
+            const area = getArea();
+            // 9a
+            let ready9a = true;
+            if (area !== 'Spirituality' && !sessionData.resourceChecks.spirituality.status) ready9a = false;
+            if (area !== 'Personal Growth & Development' && !sessionData.resourceChecks.personalGrowth.status) ready9a = false;
+            document.getElementById('rc9aContinueBtn').disabled = !ready9a;
+            // 9b
+            let ready9b = true;
+            if (area !== 'Family' && !sessionData.resourceChecks.family.status) ready9b = false;
+            if (area !== 'Fitness & Nutrition' && !sessionData.resourceChecks.fitness.status) ready9b = false;
+            document.getElementById('rc9bContinueBtn').disabled = !ready9b;
+            // 9c
+            if (area !== 'Career') {
+                document.getElementById('rc9cContinueBtn').disabled = !sessionData.resourceChecks.career.status;
+            }
+            // 9d
+            if (area !== 'Relationships') {
+                document.getElementById('rc9dContinueBtn').disabled = !sessionData.resourceChecks.relationships.status;
+            }
+        }
+
+        function updateEcologyContinue() {
+            const e = sessionData.ecology;
+            document.getElementById('ecologyContinueBtn').disabled = !(e.goodForSelf && e.goodForOthers && e.goodForCommunity);
+        }
+
+        // Initialize option buttons
+        createResourceOptions('rcSpirituality', 'spirituality');
+        createResourceOptions('rcPersonalGrowth', 'personalGrowth');
+        createResourceOptions('rcFamily', 'family');
+        createResourceOptions('rcFitness', 'fitness');
+        createResourceOptions('rcCareer', 'career');
+        createResourceOptions('rcRelationships', 'relationships');
+        createEcologyOptions('ecoSelf', 'goodForSelf');
+        createEcologyOptions('ecoOthers', 'goodForOthers');
+        createEcologyOptions('ecoCommunity', 'goodForCommunity');
+
+        // ==========================================
+        // RESOURCE CHECK SKIP LOGIC & NAVIGATION
+        // ==========================================
+        function goToFirstResourceCheck() {
+            saveCurrentInputs();
+            const area = getArea();
+            // Hide/show blocks on 9a based on area
+            document.getElementById('resourceSpiritualityBlock').classList.toggle('hidden', area === 'Spirituality');
+            document.getElementById('resourcePersonalGrowthBlock').classList.toggle('hidden', area === 'Personal Growth & Development');
+            // If both hidden (shouldn't happen with 7 areas), skip
+            if (area === 'Spirituality' && area === 'Personal Growth & Development') {
+                goToResourceFamilyFitness();
+                return;
+            }
+            updateResourceContinueButtons();
+            updateDots(9);
+            showStep('stepResourceSpiritGrowth');
+        }
+
+        function goToResourceFamilyFitness() {
+            saveCurrentInputs();
+            const area = getArea();
+            document.getElementById('resourceFamilyBlock').classList.toggle('hidden', area === 'Family');
+            document.getElementById('resourceFitnessBlock').classList.toggle('hidden', area === 'Fitness & Nutrition');
+            updateResourceContinueButtons();
+            updateDots(9);
+            showStep('stepResourceFamilyFitness');
+        }
+
+        function goBackFromResourceFamilyFitness() {
+            navTo('stepResourceSpiritGrowth', 9);
+            const area = getArea();
+            document.getElementById('resourceSpiritualityBlock').classList.toggle('hidden', area === 'Spirituality');
+            document.getElementById('resourcePersonalGrowthBlock').classList.toggle('hidden', area === 'Personal Growth & Development');
+        }
+
+        function goToResourceCareer() {
+            saveCurrentInputs();
+            const area = getArea();
+            if (area === 'Career') {
+                // Skip 9c entirely
+                goToResourceRelationships();
+                return;
+            }
+            updateResourceContinueButtons();
+            updateDots(9);
+            showStep('stepResourceCareer');
+        }
+
+        function goBackFromResourceCareer() {
+            goToResourceFamilyFitness();
+        }
+
+        function goToResourceRelationships() {
+            saveCurrentInputs();
+            const area = getArea();
+            if (area === 'Relationships') {
+                // Skip 9d entirely
+                navTo('stepEcology', 10);
+                return;
+            }
+            updateResourceContinueButtons();
+            updateDots(9);
+            showStep('stepResourceRelationships');
+        }
+
+        function goBackFromResourceRelationships() {
+            const area = getArea();
+            if (area === 'Career') {
+                goToResourceFamilyFitness();
+            } else {
+                navTo('stepResourceCareer', 9);
+            }
+        }
+
+        function goBackFromEcology() {
+            const area = getArea();
+            if (area === 'Relationships') {
+                if (area === 'Career') {
+                    goToResourceFamilyFitness();
+                } else {
+                    navTo('stepResourceCareer', 9);
+                }
+            } else {
+                navTo('stepResourceRelationships', 9);
+            }
+        }
+
+        // ==========================================
+        // WARNING / FLAG DETECTION
+        // ==========================================
+        function getFlags() {
+            saveCurrentInputs();
+            const flags = [];
+            const area = getArea();
+            const rcMap = {
+                spirituality: 'Spirituality',
+                personalGrowth: 'Personal Growth & Development',
+                family: 'Family',
+                fitness: 'Fitness & Nutrition',
+                career: 'Career',
+                relationships: 'Relationships'
+            };
+            Object.keys(sessionData.resourceChecks).forEach(key => {
+                const rc = sessionData.resourceChecks[key];
+                const rcArea = rcMap[key];
+                if (rcArea === area) return; // skip own area
+                if (rc.status === 'Needs adjustment' || rc.status === 'Could be a problem') {
+                    flags.push({ type: 'resource', area: rcArea, status: rc.status, note: rc.note });
+                }
+            });
+            if (sessionData.ecology.goodForSelf === 'no') flags.push({ type: 'ecology', question: 'Is this goal good for you?' });
+            if (sessionData.ecology.goodForOthers === 'no') flags.push({ type: 'ecology', question: 'Is this goal good for the people in your life?' });
+            if (sessionData.ecology.goodForCommunity === 'no') flags.push({ type: 'ecology', question: 'Is this goal good for your community?' });
+            sessionData.hasFlags = flags.length > 0;
+            return flags;
+        }
+
+        function goToWarningOrReview() {
+            const flags = getFlags();
+            if (flags.length > 0) {
+                // Build warning display
+                const container = document.getElementById('warningFlags');
+                container.innerHTML = '';
+                flags.forEach(f => {
+                    const div = document.createElement('div');
+                    div.className = 'flag-item';
+                    if (f.type === 'resource') {
+                        div.innerHTML = '<div class="flag-label">' + f.area + ': ' + f.status + '</div>' +
+                            (f.note ? '<div class="flag-detail">' + f.note + '</div>' : '');
+                    } else {
+                        div.innerHTML = '<div class="flag-label">Ecology: ' + f.question + '</div><div class="flag-detail">Answered No</div>';
+                    }
+                    container.appendChild(div);
+                });
+                showStep('stepWarning');
+            } else {
+                navTo('stepReview', 11);
+            }
+        }
+
+        // ==========================================
+        // REVIEW SCREEN
+        // ==========================================
+        function buildReviewSummary() {
+            saveCurrentInputs();
+            const area = getArea();
+            const flags = getFlags();
+            const rcSummary = computeResourceSummary();
+            const ecoSummary = (sessionData.ecology.goodForSelf === 'no' || sessionData.ecology.goodForOthers === 'no' || sessionData.ecology.goodForCommunity === 'no') ? 'Flagged' : 'All clear';
+            const aimPreview = sessionData.aim ? sessionData.aim.substring(0, 150) + (sessionData.aim.length > 150 ? '...' : '') : 'No aim provided';
+            const dateFormatted = sessionData.targetDate ? formatDateNice(sessionData.targetDate) : 'Not set';
+
+            let html = '';
+            html += summaryRow('Area of Life', area);
+            html += summaryRow('Aim', aimPreview);
+            html += summaryRow('Toward What You Want', truncKw(sessionData.toward));
+            html += summaryRow('Specific', truncKw(sessionData.specific));
+            html += summaryRow('Measurable', truncKw(sessionData.measurable));
+            html += summaryRow('Meaningful to You', truncKw(sessionData.meaningful));
+            html += summaryRow('Achievable & Realistic', truncKw(sessionData.achievable));
+            html += summaryRow('Target Date', dateFormatted);
+            html += summaryRow('Resource Check', rcSummary);
+            html += summaryRow('Ecology', ecoSummary);
+            document.getElementById('reviewSummary').innerHTML = html;
+        }
+
+        function summaryRow(label, value) {
+            return '<div class="summary-item"><span class="summary-label">' + label + ':</span> <span class="summary-value">' + value + '</span></div>';
+        }
+
+        function truncKw(input) {
+            if (!input) return 'None provided';
+            const arr = input.split(/[,\n]/).map(k => k.trim()).filter(k => k);
+            if (arr.length <= 6) return arr.join(', ');
+            return arr.slice(0, 6).join(', ') + '...';
+        }
+
+        function computeResourceSummary() {
+            const area = getArea();
+            const rcMap = { spirituality: 'Spirituality', personalGrowth: 'Personal Growth & Development', family: 'Family', fitness: 'Fitness & Nutrition', career: 'Career', relationships: 'Relationships' };
+            let full = 0, adj = 0, prob = 0;
+            Object.keys(sessionData.resourceChecks).forEach(key => {
+                if (rcMap[key] === area) return;
+                const s = sessionData.resourceChecks[key].status;
+                if (s === 'Fully supports') full++;
+                else if (s === 'Needs adjustment') adj++;
+                else if (s === 'Could be a problem') prob++;
+            });
+            let parts = [];
+            if (full) parts.push(full + ' fully support');
+            if (adj) parts.push(adj + ' need adjustment');
+            if (prob) parts.push(prob + ' could be a problem');
+            return parts.join(', ') || 'Not assessed';
+        }
+
+        // Override navTo for stepReview to build summary
+        const origNavTo = navTo;
+        navTo = function(stepId, dotNum) {
+            origNavTo(stepId, dotNum);
+            if (stepId === 'stepReview') buildReviewSummary();
+        };
+
+        // ==========================================
+        // DATE FORMATTING
+        // ==========================================
+        function formatDateNice(dateStr) {
+            if (!dateStr) return '';
+            const d = new Date(dateStr + 'T00:00:00');
+            const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+            return months[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+        }
+
+        // ==========================================
+        // NARRATIVE GENERATION
+        // ==========================================
+        function parseKeywords(input) {
+            if (!input) return [];
+            return input.split(/[,\n]/).map(k => k.trim()).filter(k => k);
+        }
+
+        function generateSmartGoal() {
+            saveCurrentInputs();
+            showStep('stepLoading');
+
+            setTimeout(() => {
+                const area = getArea();
+                const date = formatDateNice(sessionData.targetDate);
+                const towardKeys = parseKeywords(sessionData.toward);
+                const specificKeys = parseKeywords(sessionData.specific);
+                const measurableKeys = parseKeywords(sessionData.measurable);
+                const meaningfulKeys = parseKeywords(sessionData.meaningful);
+                const achievableKeys = parseKeywords(sessionData.achievable);
+
+                sessionData.generated.opening = generateOpening(area, date, towardKeys, specificKeys);
+                sessionData.generated.achieved = generateAchieved(area, specificKeys, measurableKeys);
+                sessionData.generated.whyMatters = generateWhyMatters(area, meaningfulKeys, towardKeys);
+                sessionData.generated.howGotHere = generateHowGotHere(area, achievableKeys);
+                sessionData.generated.support = generateSupport(area);
+                sessionData.generated.areasToWatch = generateAreasToWatch();
+                sessionData.generated.celebrateAt90 = generateCelebrate(specificKeys, measurableKeys);
+                sessionData.generated.letGoForm = generateLetGo();
+
+                // Display results
+                document.getElementById('resultAreaBadge').textContent = area;
+                document.getElementById('resultOpening').textContent = sessionData.generated.opening;
+                document.getElementById('resultAchieved').textContent = sessionData.generated.achieved;
+                document.getElementById('resultWhyMatters').textContent = sessionData.generated.whyMatters;
+                document.getElementById('resultHowGotHere').textContent = sessionData.generated.howGotHere;
+                document.getElementById('resultSupport').textContent = sessionData.generated.support;
+
+                const watchWrapper = document.getElementById('resultAreasToWatchWrapper');
+                if (sessionData.generated.areasToWatch) {
+                    watchWrapper.classList.remove('hidden');
+                    document.getElementById('resultAreasToWatch').textContent = sessionData.generated.areasToWatch;
+                } else {
+                    watchWrapper.classList.add('hidden');
+                }
+
+                document.getElementById('resultCelebrate').textContent = sessionData.generated.celebrateAt90;
+                document.getElementById('resultLetGo').textContent = sessionData.generated.letGoForm;
+
+                for (let i = 1; i <= 12; i++) document.getElementById('dot' + i).classList.add('completed');
+                showStep('resultCard');
+            }, 3000);
+        }
+
+        // --- OPENING DECLARATION ---
+        function generateOpening(area, date, towardKeys, specificKeys) {
+            let p = 'It is now ' + date + '. ';
+            p += 'I am standing firmly in my ' + area + ' life, and I have achieved something truly meaningful. ';
+
+            if (sessionData.aim) {
+                p += 'This goal has moved me powerfully closer to my North Star — my Aim — and I can feel the alignment between where I was heading and where I now stand. ';
+            }
+
+            if (towardKeys.length > 0) {
+                p += 'I am now experiencing ' + joinNatural(towardKeys.slice(0, 4)) + ' in my daily life. ';
+            }
+            if (specificKeys.length > 0) {
+                p += 'I have accomplished what I set out to do: ' + joinNatural(specificKeys.slice(0, 3)) + '. ';
+            }
+            p += 'Looking at my life right now, I am filled with gratitude and a deep sense of pride for the person I have become through this journey.';
+            return p;
+        }
+
+        // --- WHAT I HAVE ACHIEVED ---
+        function generateAchieved(area, specificKeys, measurableKeys) {
+            let p = '';
+            const templates = getAchievedTemplates(area);
+
+            specificKeys.forEach((kw, i) => {
+                if (i < templates.length) {
+                    p += templates[i].replace('{kw}', kw) + ' ';
+                } else {
+                    p += 'I have accomplished ' + kw + ' and it feels incredible. ';
+                }
+            });
+
+            if (measurableKeys.length > 0) {
+                p += 'The evidence is clear and measurable: ';
+                measurableKeys.forEach((kw, i) => {
+                    if (i === measurableKeys.length - 1 && i > 0) {
+                        p += 'and ' + kw + '. ';
+                    } else if (i < measurableKeys.length - 1) {
+                        p += kw + ', ';
+                    } else {
+                        p += kw + '. ';
+                    }
+                });
+            }
+
+            p += 'Every milestone I set has been reached or surpassed, and the progress I have made speaks for itself.';
+            return p;
+        }
+
+        function getAchievedTemplates(area) {
+            const t = {
+                'Career': [
+                    'I have achieved {kw}, and my professional life reflects it.',
+                    'I have made {kw} a reality in my career.',
+                    'My professional accomplishment of {kw} is now a fact.',
+                    '{kw} is now part of my professional identity.',
+                    'I have brought {kw} into full manifestation in my work life.'
+                ],
+                'Fitness & Nutrition': [
+                    'I have reached {kw}, and my body shows it.',
+                    'My commitment to {kw} has paid off beautifully.',
+                    '{kw} is now my reality, and I feel it in every fiber of my being.',
+                    'I have accomplished {kw} through consistent daily action.',
+                    '{kw} is now a natural part of my healthy lifestyle.'
+                ],
+                'Relationships': [
+                    'I now experience {kw} in my relationship.',
+                    '{kw} has become a daily reality in my love life.',
+                    'I have cultivated {kw} with patience and devotion.',
+                    'My relationship now embodies {kw} in beautiful ways.',
+                    '{kw} flows naturally between us now.'
+                ],
+                'Family': [
+                    'I have created {kw} in my family life.',
+                    '{kw} is now a cherished part of our family rhythm.',
+                    'My family now experiences {kw} regularly.',
+                    'I have built {kw} into the fabric of our daily life.',
+                    '{kw} is a gift I have given to my family and myself.'
+                ],
+                'Personal Growth & Development': [
+                    'I have achieved {kw} on my growth journey.',
+                    '{kw} has become a reality through my dedication to personal development.',
+                    'I have accomplished {kw}, and it has transformed me.',
+                    'My commitment to {kw} has yielded profound results.',
+                    '{kw} now reflects the person I have become.'
+                ],
+                'Spirituality': [
+                    'I have deepened into {kw} in my spiritual life.',
+                    '{kw} is now an anchor in my spiritual practice.',
+                    'My spiritual journey has brought me to {kw}.',
+                    'I have cultivated {kw} through devoted practice.',
+                    '{kw} flows through my connection to source.'
+                ]
+            };
+            return t[area] || [
+                'I have achieved {kw}, and it feels deeply satisfying.',
+                '{kw} is now my reality.',
+                'I have made {kw} happen through focused effort.',
+                'My accomplishment of {kw} stands as proof of what is possible.',
+                '{kw} is now a natural part of my life.'
+            ];
+        }
+
+        // --- WHY THIS MATTERS ---
+        function generateWhyMatters(area, meaningfulKeys, towardKeys) {
+            let p = 'This goal matters to me at the deepest level. ';
+
+            meaningfulKeys.forEach((kw, i) => {
+                const starters = [
+                    'This is about ' + kw + '. ',
+                    'At my core, ' + kw + ' drives everything I do. ',
+                    'I pursued this because ' + kw + '. ',
+                    kw.charAt(0).toUpperCase() + kw.slice(1) + ' — that is what this has always been about. ',
+                    'The fire inside me burns for ' + kw + '. ',
+                    'When I think about why I did this, ' + kw + ' is the answer. ',
+                    kw.charAt(0).toUpperCase() + kw.slice(1) + ' is the reason I never gave up. ',
+                    'My heart knew that ' + kw + ' was worth fighting for. '
+                ];
+                p += starters[i % starters.length];
+            });
+
+            if (towardKeys.length > 0) {
+                p += 'I set my direction toward ' + joinNatural(towardKeys.slice(0, 3)) + ', and that positive vision carried me forward every single day. ';
+            }
+
+            p += 'This was never about anyone else\'s expectations — this was mine, from my own heart, and that is what made it unstoppable.';
+            return p;
+        }
+
+        // --- HOW I GOT HERE ---
+        function generateHowGotHere(area, achievableKeys) {
+            let p = 'I got here by doing my research and following a proven path. ';
+
+            achievableKeys.forEach((kw, i) => {
+                const starters = [
+                    'I learned that ' + kw + ', and I used that knowledge to shape my plan. ',
+                    'I discovered ' + kw + ', which gave me confidence that this was truly possible. ',
+                    'The research showed me that ' + kw + ', and I modeled that success. ',
+                    'I found that ' + kw + ', and I applied those lessons to my own journey. ',
+                    kw.charAt(0).toUpperCase() + kw.slice(1) + ' became a guiding benchmark for my progress. ',
+                    'Knowing that ' + kw + ' helped me stay realistic while still dreaming big. '
+                ];
+                p += starters[i % starters.length];
+            });
+
+            p += 'I set my target based on what was proven possible, left room for the journey to surprise me, and then I went all in. ';
+            p += 'The path was not always straight, but I trusted the process and kept moving forward.';
+            return p;
+        }
+
+        // --- THE SUPPORT AROUND ME ---
+        function generateSupport(area) {
+            let p = 'I did not do this alone — every area of my life played a role. ';
+            const rcMap = {
+                spirituality: 'Spirituality',
+                personalGrowth: 'Personal Growth & Development',
+                family: 'Family',
+                fitness: 'Fitness & Nutrition',
+                career: 'Career',
+                relationships: 'Relationships'
+            };
+
+            Object.keys(sessionData.resourceChecks).forEach(key => {
+                const rcArea = rcMap[key];
+                if (rcArea === area) return;
+                const rc = sessionData.resourceChecks[key];
+                if (rc.status === 'Fully supports') {
+                    p += 'My ' + rcArea + ' fully supported me in this journey, providing a strong foundation. ';
+                } else if (rc.status === 'Needs adjustment') {
+                    p += 'My ' + rcArea + ' required some adjustment along the way, and I made those changes with awareness and intention. ';
+                } else if (rc.status === 'Could be a problem') {
+                    p += 'My ' + rcArea + ' presented challenges, and I navigated them with honesty and courage. ';
+                }
+            });
+
+            p += 'Having awareness of how all areas of my life intersect made me stronger and more prepared for success.';
+            return p;
+        }
+
+        // --- AREAS TO WATCH ---
+        function generateAreasToWatch() {
+            const flags = getFlags();
+            if (flags.length === 0) return '';
+
+            let p = 'As I move forward, I keep my awareness on a few areas that need ongoing attention. ';
+            flags.forEach(f => {
+                if (f.type === 'resource') {
+                    p += 'My ' + f.area + ' was marked as "' + f.status + '"';
+                    if (f.note) p += ' — specifically, ' + f.note;
+                    p += '. I hold this with awareness, not anxiety. ';
+                } else {
+                    p += 'The ecology question "' + f.question + '" was answered No. I acknowledge this honestly and continue to evaluate this as I move forward. ';
+                }
+            });
+            p += 'Awareness is power, and by keeping these areas in view, I make better choices each day.';
+            return p;
+        }
+
+        // --- CELEBRATE AT 90% ---
+        function generateCelebrate(specificKeys, measurableKeys) {
+            let target = '';
+            if (measurableKeys.length > 0) {
+                target = joinNatural(measurableKeys.slice(0, 2));
+            } else if (specificKeys.length > 0) {
+                target = joinNatural(specificKeys.slice(0, 2));
+            } else {
+                target = 'your specific target';
+            }
+            return 'When you reach 90% of this goal — when you are closing in on ' + target + ' — celebrate. Own it. Then set your next goal. The last 10% becomes the first 10% of your next achievement.';
+        }
+
+        // --- LET GO OF THE FORM ---
+        function generateLetGo() {
+            return 'The path to this goal will unfold in ways you cannot predict. Trust the process. Stay focused on the target, not the specific steps to get there. Your job is to keep your eyes on the North Star and let the journey take the shape it needs to take.';
+        }
+
+        // --- HELPERS ---
+        function joinNatural(arr) {
+            if (arr.length === 0) return '';
+            if (arr.length === 1) return arr[0];
+            if (arr.length === 2) return arr[0] + ' and ' + arr[1];
+            return arr.slice(0, -1).join(', ') + ', and ' + arr[arr.length - 1];
+        }
+
+        // ==========================================
+        // COPY TO CLIPBOARD
+        // ==========================================
+        function copyToClipboard() {
+            const area = getArea();
+            const date = formatDateNice(sessionData.targetDate);
+            let text = '═══════════════════════════════════\n';
+            text += 'MY SMART GOAL\n';
+            text += 'Area of Focus: ' + area + '\n';
+            text += 'Target Date: ' + date + '\n';
+            text += '═══════════════════════════════════\n\n';
+            text += '═══ OPENING DECLARATION ═══\n' + sessionData.generated.opening + '\n\n';
+            text += '═══ WHAT I HAVE ACHIEVED ═══\n' + sessionData.generated.achieved + '\n\n';
+            text += '═══ WHY THIS MATTERS ═══\n' + sessionData.generated.whyMatters + '\n\n';
+            text += '═══ HOW I GOT HERE ═══\n' + sessionData.generated.howGotHere + '\n\n';
+            text += '═══ THE SUPPORT AROUND ME ═══\n' + sessionData.generated.support + '\n\n';
+            if (sessionData.generated.areasToWatch) {
+                text += '═══ AREAS TO WATCH ═══\n' + sessionData.generated.areasToWatch + '\n\n';
+            }
+            text += '───────────────────────────────────\n';
+            text += 'CELEBRATE AT 90%\n' + sessionData.generated.celebrateAt90 + '\n\n';
+            text += 'LET GO OF THE FORM\n' + sessionData.generated.letGoForm + '\n';
+            text += '───────────────────────────────────\n';
+            text += 'Created with Dr Matt SMART Goal Generator\n';
+            text += 'Empowerment, Inc. | NLP.com';
+
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('SMART Goal copied to clipboard!');
+            }).catch(() => {
+                showToast('Failed to copy — please try again');
+            });
+        }
+
+        // ==========================================
+        // PDF DOWNLOAD
+        // ==========================================
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const area = getArea();
+            const date = formatDateNice(sessionData.targetDate);
+            const margin = 20;
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const contentWidth = pageWidth - (margin * 2);
+            let y = margin;
+
+            // Title
+            doc.setFontSize(20);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(124, 109, 199);
+            doc.text('MY SMART GOAL', pageWidth / 2, y, { align: 'center' });
+            y += 10;
+
+            doc.setFontSize(12);
+            doc.setFont(undefined, 'normal');
+            doc.setTextColor(90, 108, 125);
+            doc.text('Area of Focus: ' + area, pageWidth / 2, y, { align: 'center' });
+            y += 7;
+            doc.text('Target Date: ' + date, pageWidth / 2, y, { align: 'center' });
+            y += 8;
+
+            doc.setDrawColor(0, 180, 180);
+            doc.setLineWidth(0.5);
+            doc.line(margin, y, pageWidth - margin, y);
+            y += 15;
+
+            const sections = [
+                { title: 'OPENING DECLARATION', text: sessionData.generated.opening, color: [124, 109, 199] },
+                { title: 'WHAT I HAVE ACHIEVED', text: sessionData.generated.achieved, color: [0, 180, 180] },
+                { title: 'WHY THIS MATTERS', text: sessionData.generated.whyMatters, color: [232, 131, 124] },
+                { title: 'HOW I GOT HERE', text: sessionData.generated.howGotHere, color: [125, 211, 192] },
+                { title: 'THE SUPPORT AROUND ME', text: sessionData.generated.support, color: [124, 109, 199] }
+            ];
+            if (sessionData.generated.areasToWatch) {
+                sections.push({ title: 'AREAS TO WATCH', text: sessionData.generated.areasToWatch, color: [232, 131, 124] });
+            }
+
+            sections.forEach(section => {
+                if (y > 250) { doc.addPage(); y = margin; }
+                doc.setFontSize(12);
+                doc.setFont(undefined, 'bold');
+                doc.setTextColor(...section.color);
+                doc.text(section.title, margin, y);
+                y += 8;
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                doc.setTextColor(46, 64, 87);
+                const lines = doc.splitTextToSize(section.text, contentWidth);
+                lines.forEach(line => {
+                    if (y > 280) { doc.addPage(); y = margin; }
+                    doc.text(line, margin, y);
+                    y += 5;
+                });
+                y += 10;
+            });
+
+            // Celebrate & Let Go
+            if (y > 240) { doc.addPage(); y = margin; }
+            doc.setFontSize(11);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(124, 109, 199);
+            doc.text('CELEBRATE AT 90%', margin, y);
+            y += 7;
+            doc.setFontSize(10);
+            doc.setFont(undefined, 'normal');
+            doc.setTextColor(46, 64, 87);
+            const celLines = doc.splitTextToSize(sessionData.generated.celebrateAt90, contentWidth);
+            celLines.forEach(line => {
+                if (y > 280) { doc.addPage(); y = margin; }
+                doc.text(line, margin, y);
+                y += 5;
+            });
+            y += 8;
+
+            doc.setFontSize(11);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(124, 109, 199);
+            doc.text('LET GO OF THE FORM', margin, y);
+            y += 7;
+            doc.setFontSize(10);
+            doc.setFont(undefined, 'normal');
+            doc.setTextColor(46, 64, 87);
+            const letLines = doc.splitTextToSize(sessionData.generated.letGoForm, contentWidth);
+            letLines.forEach(line => {
+                if (y > 280) { doc.addPage(); y = margin; }
+                doc.text(line, margin, y);
+                y += 5;
+            });
+
+            // Footer
+            doc.setFontSize(8);
+            doc.setTextColor(90, 108, 125);
+            doc.text('Created with Dr Matt SMART Goal Generator | Empowerment, Inc. | NLP.com', pageWidth / 2, 290, { align: 'center' });
+
+            doc.save('my-smart-goal.pdf');
+            showToast('PDF downloaded!');
+        }
+
+        // ==========================================
+        // START OVER
+        // ==========================================
+        function startOver() {
+            // Reset sessionData
+            sessionData.area = '';
+            sessionData.customArea = '';
+            sessionData.aim = '';
+            sessionData.toward = '';
+            sessionData.specific = '';
+            sessionData.measurable = '';
+            sessionData.meaningful = '';
+            sessionData.achievable = '';
+            sessionData.targetDate = '';
+            Object.keys(sessionData.resourceChecks).forEach(key => {
+                sessionData.resourceChecks[key] = { status: '', note: '' };
+            });
+            sessionData.ecology = { goodForSelf: '', goodForOthers: '', goodForCommunity: '' };
+            sessionData.hasFlags = false;
+            sessionData.generated = { opening: '', achieved: '', whyMatters: '', howGotHere: '', support: '', areasToWatch: '', celebrateAt90: '', letGoForm: '' };
+
+            // Reset form elements
+            document.getElementById('areaSelect').value = '';
+            document.getElementById('customArea').value = '';
+            document.getElementById('customAreaWrapper').classList.remove('visible');
+            document.getElementById('step1ContinueBtn').disabled = true;
+            document.getElementById('aimInput').value = '';
+            document.getElementById('skipAimNote').classList.remove('visible');
+            document.getElementById('towardInput').value = '';
+            document.getElementById('towardContinueBtn').disabled = true;
+            document.getElementById('specificInput').value = '';
+            document.getElementById('specificContinueBtn').disabled = true;
+            document.getElementById('measurableInput').value = '';
+            document.getElementById('measurableContinueBtn').disabled = true;
+            document.getElementById('meaningfulInput').value = '';
+            document.getElementById('meaningfulContinueBtn').disabled = true;
+            document.getElementById('achievableInput').value = '';
+            document.getElementById('targetDate').value = '';
+            document.getElementById('achievableContinueBtn').disabled = true;
+
+            // Reset resource check buttons
+            document.querySelectorAll('.option-btn').forEach(btn => btn.classList.remove('selected'));
+            document.querySelectorAll('.resource-input').forEach(el => { el.classList.remove('visible'); el.querySelector('input').value = ''; });
+            document.querySelectorAll('.resource-note').forEach(el => el.classList.remove('visible'));
+
+            // Reset continue buttons for resource checks
+            ['rc9aContinueBtn', 'rc9bContinueBtn', 'rc9cContinueBtn', 'rc9dContinueBtn', 'ecologyContinueBtn'].forEach(id => {
+                document.getElementById(id).disabled = true;
+            });
+
+            updateDots(1);
+            showStep('step1');
+        }
+
+        // ==========================================
+        // INIT
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            createManaParticles();
+        });
+    </script>
+</body>
+</html>
